@@ -195,6 +195,29 @@ const PRODUCTS = [
       'Pix: R$ 139,99',
       'Cartão: R$ 180,00 (até 12x sem juros)'
     ]
+  },
+  {
+    id: 'kit-bone-velejador-tommy-hilfiger-branco',
+    name: 'Kit Boné + Jaqueta Velejador Tommy Hilfiger Branco',
+    brand: 'Tommy Hilfiger',
+    category: 'Kit / Jaqueta',
+    size: 'Consultar',
+    pricePix: 1040.00,
+    priceCredit: 1200.00,
+    price: 1040.00,
+    available: true,
+    images: [
+      'img/media_1796598275472_8ab0d611.jpg',
+      'img/media_1796598254982_083ad597.jpg'
+    ],
+    description: 'Kit exclusivo Tommy Hilfiger Original na cor branca, composto por Jaqueta Velejador + Boné Tommy Hilfiger. Peças novas com etiqueta original anexada, logo bordado no peito, bandeira clássica na manga e escrita HILFIGER na gola.',
+    specs: [
+      'Itens inclusos: Jaqueta Velejador + Boné Tommy Hilfiger',
+      'Condição: Novo com etiqueta / 100% Original',
+      'Cor: Branco',
+      'Pix: R$ 1.040,00',
+      'Cartão: R$ 1.200,00 (até 12x sem juros)'
+    ]
   }
 ];
 
