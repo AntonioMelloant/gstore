@@ -250,13 +250,44 @@ function fixImagePath(src) {
 }
 
 // ───── RENDERIZAÇÃO DA GRID DE PRODUTOS ─────
-function renderProducts(filter = 'Todos') {
+const CATEGORIES = ['Todos', 'Jaqueta', 'Moletom', 'Camisa', 'Camisa de Time', 'Boné', 'Calça', 'Kit'];
+let activeCategory = 'Todos';
+let activeBrand = 'Todas';
+
+function normalizeText(str) {
+  return (str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function matchesCategory(product, category) {
+  if (category === 'Todos') return true;
+  const target = normalizeText(category);
+  const prodCat = normalizeText(product.category);
+  const prodName = normalizeText(product.name);
+  const extraCats = Array.isArray(product.categories)
+    ? product.categories.map(normalizeText)
+    : [];
+
+  if (target === 'camisa') {
+    return prodCat.includes('camisa') || extraCats.some(c => c.includes('camisa'));
+  }
+  if (target === 'bone') {
+    return prodCat.includes('bone') || prodName.includes('bone') || extraCats.includes('bone');
+  }
+  return prodCat.includes(target) || extraCats.includes(target);
+}
+
+function renderProducts(category = activeCategory, brand = activeBrand) {
   const grid = document.getElementById('product-grid');
   if (!grid) return;
 
-  const filtered = filter === 'Todos'
-    ? PRODUCTS
-    : PRODUCTS.filter(p => p.brand === filter || p.category === filter);
+  const filtered = PRODUCTS.filter(p => {
+    const matchCat = matchesCategory(p, category);
+    const matchBrand = brand === 'Todas' || p.brand === brand;
+    return matchCat && matchBrand;
+  });
 
   if (filtered.length === 0) {
     grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--gray); padding: 3rem 0;">Nenhum produto encontrado nesta categoria no momento.</p>`;
@@ -563,22 +594,48 @@ function initFilters() {
   const bar = document.getElementById('filter-bar');
   if (!bar) return;
 
-  const brands = ['Todos', ...new Set(PRODUCTS.map(p => p.brand))];
+  const brands = ['Todas', ...new Set(PRODUCTS.map(p => p.brand))];
 
-  bar.innerHTML = brands.map(brand => `
-    <button class="filter-btn ${brand === 'Todos' ? 'active' : ''}" data-filter="${brand}">
-      ${brand}
-    </button>
-  `).join('');
+  bar.innerHTML = `
+    <div class="filter-group">
+      <span class="filter-group__label">Categorias</span>
+      <div class="filter-row" data-filter-group="category">
+        ${CATEGORIES.map(cat => `
+          <button class="filter-btn ${cat === activeCategory ? 'active' : ''}" data-filter-type="category" data-filter="${cat}">
+            ${cat}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-group__label">Marcas</span>
+      <div class="filter-row" data-filter-group="brand">
+        ${brands.map(brand => `
+          <button class="filter-btn filter-btn--brand ${brand === activeBrand ? 'active' : ''}" data-filter-type="brand" data-filter="${brand}">
+            ${brand === 'Todas' ? 'Todas as Marcas' : brand}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
 
   bar.addEventListener('click', (e) => {
     const btn = e.target.closest('.filter-btn');
     if (!btn) return;
 
-    bar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    const type = btn.dataset.filterType;
+    const value = btn.dataset.filter;
 
-    renderProducts(btn.dataset.filter);
+    if (type === 'category') {
+      activeCategory = value;
+      bar.querySelectorAll('[data-filter-type="category"]').forEach(b => b.classList.remove('active'));
+    } else if (type === 'brand') {
+      activeBrand = value;
+      bar.querySelectorAll('[data-filter-type="brand"]').forEach(b => b.classList.remove('active'));
+    }
+
+    btn.classList.add('active');
+    renderProducts(activeCategory, activeBrand);
   });
 }
 
