@@ -218,6 +218,29 @@ const PRODUCTS = [
       'Pix: R$ 1.040,00',
       'Cartão: R$ 1.200,00 (até 12x sem juros)'
     ]
+  },
+  {
+    id: 'camisa-celani-listrada-branca-preta',
+    name: 'Camisa Celani Listrada Branca e Preta',
+    brand: 'Celani',
+    category: 'Camisa',
+    size: 'GG',
+    pricePix: 100.00,
+    priceCredit: 125.00,
+    price: 100.00,
+    available: true,
+    images: [
+      'img/media_1796599241569_74ec4f40.jpg'
+    ],
+    description: 'Camiseta Celani Original listrada nas cores branco e preto com gola careca preta contrastante. Peça nova com etiqueta original Celani anexada.',
+    specs: [
+      'Tamanho: GG',
+      'Condição: Novo com etiqueta original',
+      'Modelo: Gola Careca Listrada',
+      'Cor: Branco e Preto',
+      'Pix: R$ 100,00',
+      'Cartão: R$ 125,00 (até 12x sem juros)'
+    ]
   }
 ];
 
@@ -250,7 +273,7 @@ function fixImagePath(src) {
 }
 
 // ───── RENDERIZAÇÃO DA GRID DE PRODUTOS ─────
-const CATEGORIES = ['Todos', 'Jaqueta', 'Moletom', 'Camisa', 'Camisa de Time', 'Boné', 'Calça', 'Kit'];
+const CATEGORIES = ['Todos', 'Jaqueta', 'Moletom', 'Camisa', 'Camisa de Time', 'Boné', 'Calça', 'Tênis', 'Acessórios', 'Kit'];
 let activeCategory = 'Todos';
 let activeBrand = 'Todas';
 
