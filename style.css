@@ -353,10 +353,34 @@ button { cursor: pointer; font-family: inherit; border: none; background: none; 
 
 .filter-bar {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 2.5rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.filter-group__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gray);
+  opacity: 0.8;
+}
+
+.filter-row {
+  display: flex;
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 2.5rem;
 }
 
 .filter-btn {
@@ -369,6 +393,13 @@ button { cursor: pointer; font-family: inherit; border: none; background: none; 
   font-weight: 600;
   transition: all 0.2s ease;
   min-height: 40px;
+  cursor: pointer;
+}
+
+.filter-btn--brand {
+  padding: 6px 16px;
+  font-size: 0.8rem;
+  min-height: 34px;
 }
 
 .filter-btn:hover,
