@@ -744,7 +744,7 @@ function initFilters() {
 }
 
 // ───── SISTEMA DE MULTI-PÁGINAS ─────
-const PAGE_IDS = ['inicio', 'sobre', 'marcas', 'catalogo', 'como-comprar'];
+const PAGE_IDS = ['inicio', 'sobre', 'catalogo', 'como-comprar'];
 
 function revealPageElements(pageEl) {
   if (!pageEl) return;
