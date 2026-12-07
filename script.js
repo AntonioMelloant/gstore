@@ -275,7 +275,9 @@ function fixImagePath(src) {
 // ───── RENDERIZAÇÃO DA GRID DE PRODUTOS ─────
 const CATEGORIES = ['Todos', 'Jaqueta', 'Moletom', 'Camisa', 'Camisa de Time', 'Boné', 'Calça', 'Tênis', 'Acessórios', 'Kit'];
 let activeCategory = 'Todos';
-let activeBrand = 'Todas';
+let selectedBrands = new Set();
+let searchQuery = '';
+let sortOrder = 'relevant';
 
 function normalizeText(str) {
   return (str || '')
@@ -302,18 +304,45 @@ function matchesCategory(product, category) {
   return prodCat.includes(target) || extraCats.includes(target);
 }
 
-function renderProducts(category = activeCategory, brand = activeBrand) {
-  const grid = document.getElementById('product-grid');
-  if (!grid) return;
-
-  const filtered = PRODUCTS.filter(p => {
-    const matchCat = matchesCategory(p, category);
-    const matchBrand = brand === 'Todas' || p.brand === brand;
-    return matchCat && matchBrand;
+function getFilteredProducts() {
+  const q = normalizeText(searchQuery.trim());
+  let list = PRODUCTS.filter(p => {
+    const matchCat = matchesCategory(p, activeCategory);
+    const matchBrand = selectedBrands.size === 0 || selectedBrands.has(p.brand);
+    const matchSearch = !q ||
+      normalizeText(p.name).includes(q) ||
+      normalizeText(p.brand).includes(q) ||
+      normalizeText(p.category).includes(q) ||
+      normalizeText(p.description).includes(q);
+    return matchCat && matchBrand && matchSearch;
   });
 
+  if (sortOrder === 'price-asc') {
+    list = [...list].sort((a, b) => (a.pricePix || a.price) - (b.pricePix || b.price));
+  } else if (sortOrder === 'price-desc') {
+    list = [...list].sort((a, b) => (b.pricePix || b.price) - (a.pricePix || a.price));
+  }
+
+  return list;
+}
+
+function renderProducts() {
+  const grid = document.getElementById('product-grid');
+  const info = document.getElementById('catalog-active-info');
+  if (!grid) return;
+
+  const filtered = getFilteredProducts();
+
+  if (info) {
+    const parts = [];
+    if (activeCategory !== 'Todos') parts.push(`Categoria: ${activeCategory}`);
+    if (selectedBrands.size > 0) parts.push(`Marca: ${[...selectedBrands].join(', ')}`);
+    if (searchQuery.trim()) parts.push(`Busca: "${searchQuery.trim()}"`);
+    info.textContent = `${filtered.length} ${filtered.length === 1 ? 'peça encontrada' : 'peças encontradas'}${parts.length ? ' • ' + parts.join(' | ') : ''}`;
+  }
+
   if (filtered.length === 0) {
-    grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--gray); padding: 3rem 0;">Nenhum produto encontrado nesta categoria no momento.</p>`;
+    grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--gray); padding: 3rem 0;">Nenhum produto encontrado com esses filtros no momento.</p>`;
     return;
   }
 
@@ -321,6 +350,7 @@ function renderProducts(category = activeCategory, brand = activeBrand) {
     const rawImg = (product.images && product.images.length > 0) ? product.images[0] : (product.image || '');
     const mainImg = fixImagePath(rawImg);
     const imgCount = (product.images && product.images.length > 1) ? product.images.length : 0;
+    const waLink = buildWhatsAppLink(product.name, product.size);
 
     return `
     <article class="product-card" data-product-id="${product.id}">
@@ -335,7 +365,7 @@ function renderProducts(category = activeCategory, brand = activeBrand) {
       <div class="product-card__body">
         <p class="product-card__category">${product.category}</p>
         <h3 class="product-card__name">${product.name}</h3>
-        
+
         <div class="product-card__prices">
           <div class="price-pix-row">
             <span class="price-pix-val">${formatPrice(product.pricePix || product.price)}</span>
@@ -348,16 +378,23 @@ function renderProducts(category = activeCategory, brand = activeBrand) {
           <span class="product-card__size">Tamanho: ${product.size}</span>
         </div>
 
-        <button class="product-card__quick-view-btn" type="button">
-          Ver Fotos & Comprar
-        </button>
+        <div class="product-card__actions">
+          <button class="btn-card-view" type="button">Ver Fotos</button>
+          <a href="${product.available ? waLink : '#'}" target="_blank" rel="noopener" class="btn-card-wa ${product.available ? '' : 'disabled'}">
+            ${product.available ? 'Comprar' : 'Vendido'}
+          </a>
+        </div>
       </div>
     </article>
   `;
   }).join('');
 
   grid.querySelectorAll('.product-card').forEach(card => {
-    card.addEventListener('click', () => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.btn-card-wa')) {
+        e.stopPropagation();
+        return;
+      }
       const productId = card.dataset.productId;
       openProductModal(productId);
     });
@@ -612,54 +649,194 @@ function initModalEvents() {
 }
 
 
-// ───── FILTROS ─────
+// ───── FILTROS DA SIDEBAR, BUSCA E ORDENAÇÃO ─────
+function syncFilterUI() {
+  const catWrap = document.getElementById('sidebar-categories');
+  if (catWrap) {
+    catWrap.querySelectorAll('.side-cat-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === activeCategory);
+    });
+  }
+
+  const brandWrap = document.getElementById('sidebar-brands');
+  if (brandWrap) {
+    brandWrap.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.checked = selectedBrands.has(cb.value);
+    });
+  }
+}
+
 function initFilters() {
-  const bar = document.getElementById('filter-bar');
-  if (!bar) return;
+  const catWrap = document.getElementById('sidebar-categories');
+  const brandWrap = document.getElementById('sidebar-brands');
+  const clearBtn = document.getElementById('clear-filters-btn');
+  const searchInput = document.getElementById('catalog-search');
+  const sortSelect = document.getElementById('catalog-sort');
 
-  const brands = ['Todas', ...new Set(PRODUCTS.map(p => p.brand))];
+  if (catWrap) {
+    catWrap.innerHTML = CATEGORIES.map(cat => {
+      const count = PRODUCTS.filter(p => matchesCategory(p, cat)).length;
+      return `
+        <button type="button" class="side-cat-btn ${cat === activeCategory ? 'active' : ''}" data-cat="${cat}">
+          <span>${cat === 'Todos' ? 'Todas' : cat}</span>
+          <span class="side-cat-count">${count}</span>
+        </button>
+      `;
+    }).join('');
 
-  bar.innerHTML = `
-    <div class="filter-group">
-      <span class="filter-group__label">Categorias</span>
-      <div class="filter-row" data-filter-group="category">
-        ${CATEGORIES.map(cat => `
-          <button class="filter-btn ${cat === activeCategory ? 'active' : ''}" data-filter-type="category" data-filter="${cat}">
-            ${cat}
-          </button>
-        `).join('')}
-      </div>
-    </div>
-    <div class="filter-group">
-      <span class="filter-group__label">Marcas</span>
-      <div class="filter-row" data-filter-group="brand">
-        ${brands.map(brand => `
-          <button class="filter-btn filter-btn--brand ${brand === activeBrand ? 'active' : ''}" data-filter-type="brand" data-filter="${brand}">
-            ${brand === 'Todas' ? 'Todas as Marcas' : brand}
-          </button>
-        `).join('')}
-      </div>
-    </div>
-  `;
+    catWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('.side-cat-btn');
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      syncFilterUI();
+      renderProducts();
+    });
+  }
 
-  bar.addEventListener('click', (e) => {
-    const btn = e.target.closest('.filter-btn');
-    if (!btn) return;
+  if (brandWrap) {
+    const allBrands = ['Tommy Hilfiger', 'Champion', 'Nike', 'Puma', 'Lacoste', 'Jordan', 'Celani'];
+    PRODUCTS.forEach(p => {
+      if (p.brand && !allBrands.includes(p.brand)) allBrands.push(p.brand);
+    });
 
-    const type = btn.dataset.filterType;
-    const value = btn.dataset.filter;
+    brandWrap.innerHTML = allBrands.map(brand => `
+      <label class="brand-check">
+        <input type="checkbox" value="${brand}" />
+        <span>${brand}</span>
+      </label>
+    `).join('');
 
-    if (type === 'category') {
-      activeCategory = value;
-      bar.querySelectorAll('[data-filter-type="category"]').forEach(b => b.classList.remove('active'));
-    } else if (type === 'brand') {
-      activeBrand = value;
-      bar.querySelectorAll('[data-filter-type="brand"]').forEach(b => b.classList.remove('active'));
-    }
+    brandWrap.addEventListener('change', (e) => {
+      const cb = e.target;
+      if (cb.type !== 'checkbox') return;
+      if (cb.checked) selectedBrands.add(cb.value);
+      else selectedBrands.delete(cb.value);
+      renderProducts();
+    });
+  }
 
-    btn.classList.add('active');
-    renderProducts(activeCategory, activeBrand);
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      activeCategory = 'Todos';
+      selectedBrands.clear();
+      searchQuery = '';
+      sortOrder = 'relevant';
+      if (searchInput) searchInput.value = '';
+      if (sortSelect) sortSelect.value = 'relevant';
+      syncFilterUI();
+      renderProducts();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderProducts();
+    });
+  }
+
+  if (sortSelect) {
+    sortSelect.addEventListener('change', (e) => {
+      sortOrder = e.target.value;
+      renderProducts();
+    });
+  }
+}
+
+// ───── ATALHOS DE CATEGORIA / MARCA NA HOME E SEÇÃO MARCAS ─────
+function initJumpLinks() {
+  document.querySelectorAll('[data-jump-cat]').forEach(el => {
+    el.addEventListener('click', () => {
+      activeCategory = el.dataset.jumpCat;
+      selectedBrands.clear();
+      syncFilterUI();
+      renderProducts();
+      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+    });
   });
+
+  document.querySelectorAll('[data-jump-brand]').forEach(el => {
+    el.addEventListener('click', () => {
+      activeCategory = 'Todos';
+      selectedBrands.clear();
+      selectedBrands.add(el.dataset.jumpBrand);
+      syncFilterUI();
+      renderProducts();
+      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+}
+
+// ───── NAVEGAÇÃO, MENU MOBILE E BUSCA DO TOPO ─────
+function initNavigation() {
+  const header = document.getElementById('header');
+  const mobileBtn = document.getElementById('mobile-menu-btn');
+  const drawer = document.getElementById('mobile-drawer');
+  const searchBtn = document.getElementById('nav-search-btn');
+  const navLinks = document.querySelectorAll('.nav-link');
+  const sections = ['inicio', 'sobre', 'marcas', 'catalogo', 'como-comprar']
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
+
+  if (mobileBtn && drawer) {
+    mobileBtn.addEventListener('click', () => {
+      const isOpen = drawer.classList.toggle('open');
+      mobileBtn.classList.toggle('open', isOpen);
+      mobileBtn.setAttribute('aria-expanded', String(isOpen));
+      drawer.setAttribute('aria-hidden', String(!isOpen));
+    });
+
+    drawer.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        drawer.classList.remove('open');
+        mobileBtn.classList.remove('open');
+        mobileBtn.setAttribute('aria-expanded', 'false');
+        drawer.setAttribute('aria-hidden', 'true');
+      });
+    });
+  }
+
+  if (searchBtn) {
+    searchBtn.addEventListener('click', () => {
+      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => document.getElementById('catalog-search')?.focus(), 450);
+    });
+  }
+
+  window.addEventListener('scroll', () => {
+    if (header) header.classList.toggle('scrolled', window.scrollY > 20);
+
+    const scrollPos = window.scrollY + 140;
+    let currentId = 'inicio';
+    sections.forEach(sec => {
+      if (scrollPos >= sec.offsetTop) currentId = sec.id;
+    });
+    navLinks.forEach(link => {
+      link.classList.toggle('active', link.dataset.section === currentId);
+    });
+  }, { passive: true });
+}
+
+// ───── ANIMAÇÕES AO ROLAR (SCROLL REVEAL) ─────
+function initScrollAnimations() {
+  const targets = document.querySelectorAll('.reveal-up, .reveal-scale');
+  if (!targets.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    targets.forEach(el => el.classList.add('is-visible'));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+
+  targets.forEach(el => observer.observe(el));
 }
 
 
@@ -675,6 +852,9 @@ function initWhatsAppLinks() {
 document.addEventListener('DOMContentLoaded', () => {
   renderProducts();
   initFilters();
+  initJumpLinks();
+  initNavigation();
+  initScrollAnimations();
   initWhatsAppLinks();
   initCarouselEvents();
   initModalEvents();
