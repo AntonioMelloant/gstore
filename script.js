@@ -743,6 +743,48 @@ function initFilters() {
   }
 }
 
+// ───── SISTEMA DE MULTI-PÁGINAS ─────
+const PAGE_IDS = ['inicio', 'sobre', 'marcas', 'catalogo', 'como-comprar'];
+
+function revealPageElements(pageEl) {
+  if (!pageEl) return;
+  pageEl.querySelectorAll('.reveal-up, .reveal-scale').forEach((el, idx) => {
+    setTimeout(() => el.classList.add('is-visible'), idx * 45);
+  });
+}
+
+function navigateTo(pageId, updateHash = true) {
+  const targetId = PAGE_IDS.includes(pageId) ? pageId : 'inicio';
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  PAGE_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isTarget = id === targetId;
+    el.classList.toggle('page-active', isTarget);
+    if (isTarget) revealPageElements(el);
+  });
+
+  navLinks.forEach(link => {
+    link.classList.toggle('active', link.dataset.section === targetId);
+  });
+
+  const drawer = document.getElementById('mobile-drawer');
+  const mobileBtn = document.getElementById('mobile-menu-btn');
+  if (drawer && mobileBtn) {
+    drawer.classList.remove('open');
+    mobileBtn.classList.remove('open');
+    mobileBtn.setAttribute('aria-expanded', 'false');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+
+  if (updateHash && window.location.hash !== `#${targetId}`) {
+    history.pushState({ pageId: targetId }, '', `#${targetId}`);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 // ───── ATALHOS DE CATEGORIA / MARCA NA HOME E SEÇÃO MARCAS ─────
 function initJumpLinks() {
   document.querySelectorAll('[data-jump-cat]').forEach(el => {
@@ -751,7 +793,7 @@ function initJumpLinks() {
       selectedBrands.clear();
       syncFilterUI();
       renderProducts();
-      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+      navigateTo('catalogo');
     });
   });
 
@@ -762,7 +804,7 @@ function initJumpLinks() {
       selectedBrands.add(el.dataset.jumpBrand);
       syncFilterUI();
       renderProducts();
-      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+      navigateTo('catalogo');
     });
   });
 }
@@ -773,10 +815,6 @@ function initNavigation() {
   const mobileBtn = document.getElementById('mobile-menu-btn');
   const drawer = document.getElementById('mobile-drawer');
   const searchBtn = document.getElementById('nav-search-btn');
-  const navLinks = document.querySelectorAll('.nav-link');
-  const sections = ['inicio', 'sobre', 'marcas', 'catalogo', 'como-comprar']
-    .map(id => document.getElementById(id))
-    .filter(Boolean);
 
   if (mobileBtn && drawer) {
     mobileBtn.addEventListener('click', () => {
@@ -785,58 +823,54 @@ function initNavigation() {
       mobileBtn.setAttribute('aria-expanded', String(isOpen));
       drawer.setAttribute('aria-hidden', String(!isOpen));
     });
-
-    drawer.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        drawer.classList.remove('open');
-        mobileBtn.classList.remove('open');
-        mobileBtn.setAttribute('aria-expanded', 'false');
-        drawer.setAttribute('aria-hidden', 'true');
-      });
-    });
   }
 
   if (searchBtn) {
     searchBtn.addEventListener('click', () => {
-      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => document.getElementById('catalog-search')?.focus(), 450);
+      navigateTo('catalogo');
+      setTimeout(() => document.getElementById('catalog-search')?.focus(), 250);
     });
   }
 
+  // Interceptar cliques em links internos das páginas (#inicio, #sobre, #marcas, #catalogo, #como-comprar)
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (!link) return;
+    const href = link.getAttribute('href').replace('#', '');
+    if (PAGE_IDS.includes(href)) {
+      e.preventDefault();
+      navigateTo(href);
+    }
+  });
+
   window.addEventListener('scroll', () => {
     if (header) header.classList.toggle('scrolled', window.scrollY > 20);
-
-    const scrollPos = window.scrollY + 140;
-    let currentId = 'inicio';
-    sections.forEach(sec => {
-      if (scrollPos >= sec.offsetTop) currentId = sec.id;
-    });
-    navLinks.forEach(link => {
-      link.classList.toggle('active', link.dataset.section === currentId);
-    });
   }, { passive: true });
+
+  window.addEventListener('popstate', () => {
+    const hash = window.location.hash.replace('#', '');
+    if (PAGE_IDS.includes(hash)) {
+      navigateTo(hash, false);
+    } else if (!hash.startsWith('produto-')) {
+      navigateTo('inicio', false);
+    }
+  });
+
+  // Página inicial baseada na URL
+  const initialHash = window.location.hash.replace('#', '');
+  if (initialHash.startsWith('produto-')) {
+    navigateTo('catalogo', false);
+  } else if (PAGE_IDS.includes(initialHash)) {
+    navigateTo(initialHash, false);
+  } else {
+    navigateTo('inicio', false);
+  }
 }
 
 // ───── ANIMAÇÕES AO ROLAR (SCROLL REVEAL) ─────
 function initScrollAnimations() {
-  const targets = document.querySelectorAll('.reveal-up, .reveal-scale');
-  if (!targets.length) return;
-
-  if (!('IntersectionObserver' in window)) {
-    targets.forEach(el => el.classList.add('is-visible'));
-    return;
-  }
-
-  const observer = new IntersectionObserver((entries, obs) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        obs.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
-
-  targets.forEach(el => observer.observe(el));
+  const activePage = document.querySelector('.page-active');
+  if (activePage) revealPageElements(activePage);
 }
 
 
