@@ -646,10 +646,27 @@ button { cursor: pointer; font-family: inherit; border: none; background: none; 
   color: var(--bg);
 }
 
+/* ---------- PÁGINAS (NAVEGAÇÃO MULTI-PÁGINA) ---------- */
+.hero-section,
+.section-block {
+  display: none;
+}
+
+.hero-section.page-active,
+.section-block.page-active {
+  display: block;
+  animation: pageFadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* ---------- SHARED SECTION STYLES ---------- */
 .section-block {
-  padding: 4.5rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding: calc(var(--header-h) + 2.5rem) 0 4.5rem;
+  min-height: calc(100vh - 180px);
 }
 
 .section-kicker {
