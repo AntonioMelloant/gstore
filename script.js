@@ -241,6 +241,31 @@ const PRODUCTS = [
       'Pix: R$ 100,00',
       'Cartão: R$ 125,00 (até 12x sem juros)'
     ]
+  },
+  {
+    id: 'camisa-lacoste-big-croc-preta',
+    name: 'Camisa Lacoste Big Croc Preta',
+    brand: 'Lacoste',
+    category: 'Camisa',
+    size: 'M',
+    pricePix: 430.00,
+    priceCredit: 460.00,
+    price: 430.00,
+    available: true,
+    images: [
+      'img/media_1797297094374_308a5292.jpg',
+      'img/media_1797297094362_24e8ee72.jpg',
+      'img/media_1797297094238_408d65c6.jpg'
+    ],
+    description: 'Camiseta Lacoste Regular Fit Original na cor preta com estampa icônica Big Croc contornada em branco e detalhe vermelho, além do crocodilo clássico bordado no peito.',
+    specs: [
+      'Tamanho: M',
+      'Condição: Novo com etiqueta / 100% Original',
+      'Modelo: Regular Fit Big Croc',
+      'Cor: Preto',
+      'Pix: R$ 430,00',
+      'Cartão: R$ 460,00 (até 12x sem juros)'
+    ]
   }
 ];
 
