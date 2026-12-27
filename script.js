@@ -266,6 +266,48 @@ const PRODUCTS = [
       'Pix: R$ 430,00',
       'Cartão: R$ 460,00 (até 12x sem juros)'
     ]
+  },
+  {
+    id: 'kit-celani-listrada-azul-short-preto',
+    name: 'Kit Camisa Listrada Azul + Short Preto Celani',
+    brand: 'Celani',
+    category: 'Kit',
+    size: 'Consultar',
+    pricePix: 185.00,
+    priceCredit: 200.00,
+    price: 185.00,
+    available: true,
+    images: [
+      'img/media_1798386889428_0e52e442.jpg'
+    ],
+    description: 'Kit Celani Original composto por Camiseta branca com listras azul claro + Short preto com elástico e cordão ajustável. Peças novas com etiqueta original Celani anexada.',
+    specs: [
+      'Itens inclusos: Camiseta Listrada Azul + Short Preto',
+      'Condição: Novo com etiqueta original',
+      'Pix: R$ 185,00',
+      'Cartão: R$ 200,00 (até 12x sem juros)'
+    ]
+  },
+  {
+    id: 'kit-celani-branca-short-preto',
+    name: 'Kit Camisa Branca + Short Preto Celani',
+    brand: 'Celani',
+    category: 'Kit',
+    size: 'Consultar',
+    pricePix: 185.00,
+    priceCredit: 200.00,
+    price: 185.00,
+    available: true,
+    images: [
+      'img/media_1798386902544_d0a2d769.jpg'
+    ],
+    description: 'Kit Celani Original composto por Camiseta básica branca + Short preto com elástico e cordão ajustável. Peças novas com etiqueta original Celani anexada.',
+    specs: [
+      'Itens inclusos: Camiseta Branca + Short Preto',
+      'Condição: Novo com etiqueta original',
+      'Pix: R$ 185,00',
+      'Cartão: R$ 200,00 (até 12x sem juros)'
+    ]
   }
 ];
 
@@ -864,57 +906,4 @@ function initNavigation() {
     const href = link.getAttribute('href').replace('#', '');
     if (PAGE_IDS.includes(href)) {
       e.preventDefault();
-      navigateTo(href);
-    }
-  });
-
-  window.addEventListener('scroll', () => {
-    if (header) header.classList.toggle('scrolled', window.scrollY > 20);
-  }, { passive: true });
-
-  window.addEventListener('popstate', () => {
-    const hash = window.location.hash.replace('#', '');
-    if (PAGE_IDS.includes(hash)) {
-      navigateTo(hash, false);
-    } else if (!hash.startsWith('produto-')) {
-      navigateTo('inicio', false);
-    }
-  });
-
-  // Página inicial baseada na URL
-  const initialHash = window.location.hash.replace('#', '');
-  if (initialHash.startsWith('produto-')) {
-    navigateTo('catalogo', false);
-  } else if (PAGE_IDS.includes(initialHash)) {
-    navigateTo(initialHash, false);
-  } else {
-    navigateTo('inicio', false);
-  }
-}
-
-// ───── ANIMAÇÕES AO ROLAR (SCROLL REVEAL) ─────
-function initScrollAnimations() {
-  const activePage = document.querySelector('.page-active');
-  if (activePage) revealPageElements(activePage);
-}
-
-
-// ───── LINKS WHATSAPP GERAIS ─────
-function initWhatsAppLinks() {
-  document.querySelectorAll('[data-whatsapp="general"]').forEach(el => {
-    el.href = buildGeneralWhatsAppLink();
-  });
-}
-
-
-// ───── INICIALIZAÇÃO PÁGINA ─────
-document.addEventListener('DOMContentLoaded', () => {
-  renderProducts();
-  initFilters();
-  initJumpLinks();
-  initNavigation();
-  initScrollAnimations();
-  initWhatsAppLinks();
-  initCarouselEvents();
-  initModalEvents();
-});
+      
