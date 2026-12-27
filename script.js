@@ -906,4 +906,57 @@ function initNavigation() {
     const href = link.getAttribute('href').replace('#', '');
     if (PAGE_IDS.includes(href)) {
       e.preventDefault();
-      
+      navigateTo(href);
+    }
+  });
+
+  window.addEventListener('scroll', () => {
+    if (header) header.classList.toggle('scrolled', window.scrollY > 20);
+  }, { passive: true });
+
+  window.addEventListener('popstate', () => {
+    const hash = window.location.hash.replace('#', '');
+    if (PAGE_IDS.includes(hash)) {
+      navigateTo(hash, false);
+    } else if (!hash.startsWith('produto-')) {
+      navigateTo('inicio', false);
+    }
+  });
+
+  // Página inicial baseada na URL
+  const initialHash = window.location.hash.replace('#', '');
+  if (initialHash.startsWith('produto-')) {
+    navigateTo('catalogo', false);
+  } else if (PAGE_IDS.includes(initialHash)) {
+    navigateTo(initialHash, false);
+  } else {
+    navigateTo('inicio', false);
+  }
+}
+
+// ───── ANIMAÇÕES AO ROLAR (SCROLL REVEAL) ─────
+function initScrollAnimations() {
+  const activePage = document.querySelector('.page-active');
+  if (activePage) revealPageElements(activePage);
+}
+
+
+// ───── LINKS WHATSAPP GERAIS ─────
+function initWhatsAppLinks() {
+  document.querySelectorAll('[data-whatsapp="general"]').forEach(el => {
+    el.href = buildGeneralWhatsAppLink();
+  });
+}
+
+
+// ───── INICIALIZAÇÃO PÁGINA ─────
+document.addEventListener('DOMContentLoaded', () => {
+  renderProducts();
+  initFilters();
+  initJumpLinks();
+  initNavigation();
+  initScrollAnimations();
+  initWhatsAppLinks();
+  initCarouselEvents();
+  initModalEvents();
+});
